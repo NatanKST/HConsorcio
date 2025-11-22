@@ -1,0 +1,987 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Consórcio CG 160 — Simulador & Chat</title>
+<style>
+  :root{
+    --red:#d60000;
+    --black:#000000;
+    --white:#ffffff;
+    --muted:#888888;
+    --card-bg:#151515;
+    --card-border:#333333;
+    --accent:#c0c0c0;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+    color:#f5f5f5;
+    /* Fibra de carbono premium */
+    background-color:#050505;
+    background-image:
+      radial-gradient(circle at 0 0, rgba(255,255,255,0.04) 0.5px, transparent 0.5px),
+      radial-gradient(circle at 3px 3px, rgba(255,255,255,0.06) 0.5px, transparent 0.5px),
+      linear-gradient(135deg,rgba(214,0,0,0.35),transparent),
+      linear-gradient(315deg,rgba(192,192,192,0.2),transparent);
+    background-size:6px 6px,6px 6px,100% 100%,100% 100%;
+    min-height:100vh;
+  }
+  header{
+    background:linear-gradient(90deg,#d60000,#a00000);
+    color:#fff;
+    padding:14px 10px;
+    text-align:center;
+    font-weight:700;
+    font-size:18px;
+    letter-spacing:0.06em;
+    text-transform:uppercase;
+    box-shadow:0 4px 16px rgba(0,0,0,0.45);
+    border-bottom:1px solid rgba(255,255,255,0.12);
+  }
+
+  /* Container principal */
+  .wrap{
+    max-width:1180px;
+    margin:14px auto 10px;
+    padding:0 10px;
+    display:grid;
+    grid-template-columns:1.25fr 0.85fr;
+    gap:14px;
+  }
+  @media(max-width:960px){ .wrap{grid-template-columns:1fr;} }
+
+  .card{
+    background:radial-gradient(circle at top left,#262626,#111);
+    border-radius:14px;
+    padding:12px;
+    border:1px solid rgba(255,255,255,0.10);
+    box-shadow:0 8px 28px rgba(0,0,0,0.6);
+  }
+
+  /* Cards motos */
+  .motos-grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+    gap:10px;
+  }
+  .moto{
+    background:linear-gradient(145deg,#181818,#101010);
+    border-radius:12px;
+    padding:8px;
+    border:1px solid rgba(255,255,255,0.08);
+    box-shadow:0 6px 20px rgba(0,0,0,0.7);
+    text-align:center;
+    position:relative;
+    overflow:hidden;
+  }
+  .moto::before{
+    content:"";
+    position:absolute;
+    inset:-40%;
+    background:radial-gradient(circle at 10% 0,rgba(214,0,0,0.25),transparent 55%);
+    opacity:0;
+    transition:opacity .2s;
+    pointer-events:none;
+  }
+  .moto:hover::before{opacity:1;}
+  .moto:hover{
+    transform:translateY(-3px);
+    box-shadow:0 12px 30px rgba(0,0,0,0.85);
+  }
+  .moto img{
+    width:100%;
+    height:auto;
+    max-height:115px;   /* menor */
+    object-fit:contain;
+    filter: drop-shadow(0 6px 10px rgba(0,0,0,0.7));
+  }
+  .moto h3{
+    margin:6px 0 2px;
+    font-size:15px;
+    color:#f5f5f5;
+  }
+  .moto p{
+    margin:0 0 6px;
+    font-size:12px;
+    color:#b0b0b0;
+  }
+
+  .btn{
+    background:linear-gradient(135deg,#d60000,#9b0000);
+    color:#fff;
+    border:none;
+    padding:7px 9px;
+    border-radius:8px;
+    cursor:pointer;
+    font-weight:700;
+    font-size:13px;
+    width:100%;
+    box-shadow:0 4px 12px rgba(0,0,0,0.6);
+    transition:transform .12s,box-shadow .12s,background .12s;
+  }
+  .btn:hover{
+    transform:translateY(-1px);
+    box-shadow:0 6px 16px rgba(0,0,0,0.8);
+    background:linear-gradient(135deg,#ff2a2a,#b00000);
+  }
+  .btn.secondary{
+    background:transparent;
+    border:1px solid rgba(255,255,255,0.45);
+    color:#f5f5f5;
+    box-shadow:0 2px 8px rgba(0,0,0,0.5);
+  }
+  .btn.secondary:hover{
+    background:rgba(255,255,255,0.05);
+  }
+
+  label{
+    display:block;
+    font-size:11px;
+    color:#cfcfcf;
+    margin-bottom:3px;
+    text-transform:uppercase;
+    letter-spacing:0.06em;
+  }
+  input[type="text"],
+  input[type="number"],
+  input[type="tel"],
+  select{
+    width:100%;
+    padding:7px 9px;
+    border-radius:8px;
+    border:1px solid rgba(255,255,255,0.10);
+    background:#121212;
+    color:#f3f3f3;
+    font-size:13px;
+    outline:none;
+  }
+  input::placeholder{color:#666;}
+  select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,#aaa 50%),linear-gradient(135deg,#aaa 50%,transparent 50%);background-position:calc(100% - 12px) 11px,calc(100% - 7px) 11px;background-size:5px 5px,5px 5px;background-repeat:no-repeat;}
+
+  #resultado{
+    margin-top:7px;
+    padding:7px 9px;
+    border-radius:10px;
+    background:rgba(0,0,0,0.45);
+    border:1px solid rgba(255,255,255,0.05);
+    font-size:12px;
+    color:#f1f1f1;
+  }
+  .small{
+    font-size:11px;
+    color:#9d9d9d;
+    margin-top:5px;
+  }
+
+  /* CARROSSEL FULL WIDTH (abaixo das motos) */
+  .carousel-full{
+    margin:10px 0 18px;
+    width:100vw;
+    position:relative;
+    left:50%;
+    transform:translateX(-50%);
+  }
+  .carousel-inner{
+    max-width:1180px;
+    margin:0 auto;
+    border-radius:16px;
+    overflow:hidden;
+    background:radial-gradient(circle at top,#2a2a2a,#080808);
+    box-shadow:0 10px 30px rgba(0,0,0,0.9);
+    position:relative;
+  }
+  .car-slides{
+    position:relative;
+    width:100%;
+    height:260px;
+  }
+  .car-slide{
+    position:absolute;
+    inset:0;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:10px 16px;
+    opacity:0;
+    transition:opacity .25s ease-in-out;
+  }
+  .car-slide.active{opacity:1;}
+  .car-slide img{
+    max-width:50%;
+    height:100%;
+    object-fit:contain;
+    filter:drop-shadow(0 10px 20px rgba(0,0,0,0.85));
+  }
+  .car-text{
+    max-width:43%;
+    color:#f8f8f8;
+    font-size:13px;
+  }
+  .car-text h2{
+    margin:0 0 6px;
+    font-size:18px;
+    text-transform:uppercase;
+    letter-spacing:0.05em;
+  }
+  .car-text p{
+    margin:0 0 8px;
+    color:#d0d0d0;
+  }
+  .car-tag{
+    display:inline-block;
+    font-size:10px;
+    padding:3px 6px;
+    border-radius:999px;
+    border:1px solid rgba(255,255,255,0.4);
+    margin-bottom:4px;
+    text-transform:uppercase;
+    letter-spacing:0.09em;
+  }
+  .car-arrow{
+    position:absolute;
+    top:50%;
+    transform:translateY(-50%);
+    width:28px;height:28px;
+    border-radius:50%;
+    border:none;
+    background:rgba(0,0,0,0.56);
+    color:#f5f5f5;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    cursor:pointer;
+    font-size:18px;
+    box-shadow:0 4px 12px rgba(0,0,0,0.8);
+    z-index:3;
+  }
+  .car-arrow:hover{background:rgba(0,0,0,0.8);}
+  .car-arrow.left{left:10px;}
+  .car-arrow.right{right:10px;}
+
+  .car-dots{
+    position:absolute;
+    bottom:8px;
+    left:50%;
+    transform:translateX(-50%);
+    display:flex;
+    gap:8px;
+    padding:4px 10px;
+    border-radius:999px;
+    background:rgba(0,0,0,0.55);
+  }
+  .car-dot{
+    width:8px;height:8px;
+    border-radius:50%;
+    border:none;
+    background:rgba(255,255,255,0.45);
+    cursor:pointer;
+    padding:0;
+  }
+  .car-dot.active{
+    width:12px;
+    border-radius:999px;
+    background:#ffffff;
+  }
+
+  @media(max-width:780px){
+    .car-slides{height:240px;}
+    .car-slide{flex-direction:column-reverse;justify-content:flex-end;padding:10px 10px 16px;}
+    .car-slide img{max-width:80%;height:auto;}
+    .car-text{max-width:100%;text-align:center;}
+    .car-arrow.left{left:6px;}
+    .car-arrow.right{right:6px;}
+  }
+
+  /* CHAT */
+  #chat-btn{
+    position:fixed;right:18px;bottom:18px;width:56px;height:56px;
+    border-radius:50%;background:linear-gradient(135deg,#d60000,#8b0000);
+    color:#fff;display:flex;align-items:center;justify-content:center;
+    font-size:26px;z-index:9999;box-shadow:0 10px 24px rgba(0,0,0,0.85);
+    cursor:pointer;border:1px solid rgba(255,255,255,0.2);
+  }
+  #chat-box{
+    position:fixed;right:18px;bottom:84px;width:340px;max-height:70vh;
+    display:flex;flex-direction:column;background:#101010;border-radius:14px;
+    overflow:hidden;box-shadow:0 16px 40px rgba(0,0,0,1);
+    z-index:9999;border:1px solid rgba(255,255,255,0.18);display:none
+  }
+  #chat-head{
+    background:linear-gradient(135deg,#d60000,#7b0000);
+    color:#fff;padding:10px;
+    display:flex;justify-content:space-between;align-items:center;
+    font-weight:700;font-size:14px;
+  }
+  #chat-messages{flex:1;padding:9px;overflow-y:auto;background:#0c0c0c;font-size:13px}
+  .msg{margin-bottom:7px;padding:7px 9px;border-radius:10px;display:inline-block;max-width:85%}
+  .msg.user{background:#d60000;color:#fff;margin-left:auto;border-bottom-right-radius:4px}
+  .msg.ai{background:#1b1b1b;color:#f1f1f1;border-bottom-left-radius:4px;border:1px solid rgba(255,255,255,0.06)}
+  #chat-input-area{display:flex;border-top:1px solid #222;padding:7px;background:#101010}
+  #chat-input{flex:1;padding:7px;border-radius:8px;border:1px solid #333;background:#060606;color:#f5f5f5;font-size:13px}
+  #chat-send{background:#f1f1f1;color:#000;border:none;padding:7px 10px;margin-left:6px;border-radius:8px;cursor:pointer;font-size:13px;font-weight:600}
+  #chat-send:hover{background:#ffffff}
+
+  @media(max-width:560px){
+    #chat-box{right:10px;left:10px;width:auto;bottom:80px}
+  }
+
+  /* MODAL CADASTRO */
+  .modal-backdrop{
+    position:fixed;inset:0;background:rgba(0,0,0,0.7);
+    display:none;align-items:center;justify-content:center;z-index:2000
+  }
+  .modal{
+    width:440px;max-width:92%;
+    background:#111;
+    border-radius:14px;
+    padding:14px;
+    box-shadow:0 20px 60px rgba(0,0,0,1);
+    border:1px solid rgba(255,255,255,0.18);
+    font-size:13px;
+  }
+  .modal h3{margin:0 0 6px;font-size:16px}
+  .modal p{margin:0 0 6px;color:#c2c2c2}
+  .modal .row{display:flex;gap:8px}
+  .modal .actions{display:flex;gap:8px;margin-top:8px}
+  .modal .btn-close{
+    background:transparent;border:1px solid #555;color:#ddd;
+    padding:7px 9px;border-radius:8px;cursor:pointer;font-size:13px
+  }
+  .note{font-size:11px;color:#8c8c8c;margin-top:6px}
+
+  /* PAINEL LEADS */
+  #painelLeads{
+    display:none;position:fixed;right:18px;top:18px;width:340px;height:80vh;
+    background:#101010;border-radius:14px;box-shadow:0 16px 40px rgba(0,0,0,1);
+    padding:9px;overflow-y:auto;z-index:9999;border:1px solid rgba(255,255,255,0.18);
+    font-size:12px;color:#f5f5f5;
+  }
+  #painelLeads h3{margin:0 0 6px;font-size:14px}
+  #listaLeads div{background:#161616;border-radius:8px;padding:6px 7px;margin-bottom:6px;border:1px solid rgba(255,255,255,0.08)}
+
+  #adminControls{display:none;margin-top:10px;font-size:13px}
+</style>
+</head>
+<body>
+
+<header>Consórcio CG 160 — Simulador & Atendimento Especializado</header>
+
+<div class="wrap">
+  <div class="card">
+    <h2 style="margin:0 0 6px;font-size:17px;">Escolha sua CG 160</h2>
+    <p class="small" style="margin-bottom:6px;">Simule o plano ideal para o seu momento e fale com um consultor quando quiser.</p>
+
+    <div class="motos-grid" style="margin-top:6px;">
+      <div class="moto">
+        <img src="start1.png" alt="CG 160 START">
+        <h3>CG 160 START</h3>
+        <p>Carta de crédito de R$ 19.000</p>
+        <button class="btn" data-nome="CG 160 START" data-valor="19000" data-cor="Vermelha">Simular START</button>
+      </div>
+
+      <div class="moto">
+        <img src="fan1.png" alt="CG 160 FAN">
+        <h3>CG 160 FAN</h3>
+        <p>Carta de crédito de R$ 21.000</p>
+        <button class="btn" data-nome="CG 160 FAN" data-valor="21000" data-cor="Preta">Simular FAN</button>
+      </div>
+
+      <div class="moto">
+        <img src="titan1.png" alt="CG 160 TITAN">
+        <h3>CG 160 TITAN</h3>
+        <p>Carta de crédito de R$ 22.000</p>
+        <button class="btn" data-nome="CG 160 TITAN" data-valor="22000" data-cor="Cinza/Prata">Simular TITAN</button>
+      </div>
+    </div>
+
+    <hr style="margin:10px 0;border:none;border-top:1px solid rgba(255,255,255,0.16)">
+
+    <div class="simulador">
+      <h3 style="margin:0 0 5px;font-size:15px;">Simulador de Parcelas</h3>
+      <div class="small">Taxa de administração fixa: 25%. Cálculo simplificado para visualização das parcelas.</div>
+
+      <div class="field" style="margin-top:6px;">
+        <label>Moto selecionada</label>
+        <input id="moto_nome" type="text" readonly placeholder="Selecione uma moto acima">
+      </div>
+      <div class="field" style="margin-top:5px;">
+        <label>Valor da carta de crédito</label>
+        <input id="carta_valor" type="number" readonly placeholder="—">
+      </div>
+      <div class="field" style="margin-top:5px;">
+        <label>Número de parcelas (até 80x)</label>
+        <select id="parcelas"></select>
+      </div>
+      <div style="display:flex;gap:7px;margin-top:7px;">
+        <button class="btn" id="btnCalcular" style="flex:1">Calcular</button>
+        <button class="btn secondary" id="btnAbrirChat" style="flex:1">Abrir chat</button>
+      </div>
+      <div id="resultado" aria-live="polite"></div>
+    </div>
+  </div>
+
+  <aside class="card">
+    <h3 style="margin:0 0 5px;font-size:15px;">Por que consórcio CG 160?</h3>
+    <ul style="padding-left:18px;color:#d0d0d0;font-size:12px;margin:4px 0 8px;">
+      <li>Planejamento sem juros mensais de financiamento.</li>
+      <li>Possibilidade de antecipar com lances.</li>
+      <li>Atendimento humano direto pelo WhatsApp.</li>
+    </ul>
+
+    <h4 style="margin:0 0 5px;font-size:14px;">Quer um retorno da equipe?</h4>
+    <p class="small">
+      Clique em <b>Quero ser contatado</b> para deixar seus dados. Você recebe orientação sobre prazos, valores e contemplação.
+    </p>
+    <button class="btn" style="width:100%;margin-top:4px;" id="btnQueroContato">
+      Quero ser contatado
+    </button>
+
+    <div id="adminControls">
+      <hr style="margin:12px 0;border:none;border-top:1px solid rgba(255,255,255,0.16)">
+      <h4 style="margin:0 0 5px;font-size:13px;">Área Administrativa</h4>
+      <button class="btn secondary" style="width:100%;margin-top:4px;" id="btnExportarLeads">
+        Exportar leads para meu WhatsApp
+      </button>
+      <button class="btn secondary" style="width:100%;margin-top:4px;" id="btnExportarCSV">
+        Exportar leads em CSV
+      </button>
+      <button class="btn" style="width:100%;margin-top:4px;background:#222;color:#fff" id="btnVerLeads">
+        Ver leads salvos
+      </button>
+      <p class="small" style="margin-top:5px;">(Área oculta para visitantes — liberada via código secreto.)</p>
+    </div>
+  </aside>
+</div>
+
+<!-- CARROSSEL FULL WIDTH ABAIXO DAS MOTOS -->
+<section class="carousel-full">
+  <div class="carousel-inner" id="carouselInner">
+    <button class="car-arrow left" id="carPrev">&#8249;</button>
+    <div class="car-slides" id="carSlides">
+      <div class="car-slide active">
+        <div class="car-text">
+          <span class="car-tag">START • CARTA 19K</span>
+          <h2>CG 160 START</h2>
+          <p>Opção ideal para quem busca economia e entrada zero. Simule agora um plano confortável para o seu bolso.</p>
+          <button class="btn" style="width:auto;padding-inline:14px;font-size:12px;margin-top:3px;"
+                  data-nome="CG 160 START" data-valor="19000" data-cor="Vermelha">
+            Simular START
+          </button>
+        </div>
+        <img src="start2.png" alt="CG 160 START Vermelha">
+      </div>
+
+      <div class="car-slide">
+        <div class="car-text">
+          <span class="car-tag">FAN • CARTA 21K</span>
+          <h2>CG 160 FAN</h2>
+          <p>Perfeita para quem trabalha na rua e precisa de confiança no dia a dia. Monte a simulação no prazo que você imaginar.</p>
+          <button class="btn" style="width:auto;padding-inline:14px;font-size:12px;margin-top:3px;"
+                  data-nome="CG 160 FAN" data-valor="21000" data-cor="Preta">
+            Simular FAN
+          </button>
+        </div>
+        <img src="fan2.png" alt="CG 160 FAN Preta">
+      </div>
+
+      <div class="car-slide">
+        <div class="car-text">
+          <span class="car-tag">TITAN • CARTA 22K</span>
+          <h2>CG 160 TITAN</h2>
+          <p>Acabamento premium, conforto e presença. Simule prazos mais longos para ter uma parcela leve com uma moto top.</p>
+          <button class="btn" style="width:auto;padding-inline:14px;font-size:12px;margin-top:3px;"
+                  data-nome="CG 160 TITAN" data-valor="22000" data-cor="Cinza/Prata">
+            Simular TITAN
+          </button>
+        </div>
+        <img src="titan2.png" alt="CG 160 TITAN Cinza">
+      </div>
+    </div>
+    <button class="car-arrow right" id="carNext">&#8250;</button>
+    <div class="car-dots" id="carDots"></div>
+  </div>
+</section>
+
+<!-- Chat -->
+<button id="chat-btn" title="Abrir chat">💬</button>
+<div id="chat-box" role="dialog" aria-label="Chat de vendas">
+  <div id="chat-head">
+    <div>Assistente — Consórcio CG</div>
+    <div style="font-size:16px;cursor:pointer" id="btnCloseChat">✕</div>
+  </div>
+  <div id="chat-messages"></div>
+  <div id="chat-input-area">
+    <input id="chat-input" placeholder="Escreva sua mensagem..." />
+    <button id="chat-send">Enviar</button>
+  </div>
+</div>
+
+<!-- Modal cadastro -->
+<div id="modalBackdrop" class="modal-backdrop" aria-hidden="true">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <h3 id="modalTitle">Cadastro de interesse</h3>
+    <p>Preencha seus dados para receber contato com as melhores opções de plano.</p>
+    <div class="row">
+      <div style="flex:1">
+        <label>Nome</label>
+        <input id="cad_nome" type="text" placeholder="Seu nome completo">
+      </div>
+      <div style="width:150px">
+        <label>DDD+Telefone</label>
+        <input id="cad_tel" type="tel" placeholder="559999999999">
+      </div>
+    </div>
+    <div style="margin-top:6px;">
+      <label>Cidade</label>
+      <input id="cad_cidade" type="text" placeholder="Sua cidade">
+    </div>
+    <div style="margin-top:6px;">
+      <label>Finalidade</label>
+      <select id="cad_finalidade">
+        <option value="lazer">Lazer / Passeios</option>
+        <option value="trabalho">Trabalho / Entregas</option>
+        <option value="estudo">Estudo / Curso</option>
+        <option value="outro">Outro</option>
+      </select>
+    </div>
+    <div class="actions">
+      <button class="btn" id="btnSalvarCadastro">Enviar e salvar</button>
+      <button class="btn-close" id="btnFecharCadastro">Fechar</button>
+      <button class="btn secondary" id="btnWhatsCadastro" style="margin-left:auto">Ir para WhatsApp</button>
+    </div>
+    <div class="note">Os leads são salvos apenas neste navegador (localStorage). Depois você pode integrar com seu back-end.</div>
+  </div>
+</div>
+
+<!-- Painel de Leads (admin) -->
+<div id="painelLeads" role="dialog" aria-label="Painel de leads">
+  <h3>Leads salvos</h3>
+  <button onclick="document.getElementById('painelLeads').style.display='none'"
+    style="float:right;margin-top:-26px;background:#d60000;color:white;border:none;border-radius:6px;padding:3px 7px;cursor:pointer;font-size:11px;">
+    Fechar
+  </button>
+  <div id="listaLeads" style="margin-top:8px;"></div>
+</div>
+
+<script>
+(function(){
+  const WHATS_NUMBER = "5561999013491";
+  const ADMIN_SECRET = "segredo123";
+
+  // ELEMENTOS
+  const btnMoto = Array.from(document.querySelectorAll('.moto .btn'));
+  const carBtns = Array.from(document.querySelectorAll('.car-text .btn'));
+  const inputNome = document.getElementById('moto_nome');
+  const inputCarta = document.getElementById('carta_valor');
+  const selectParcelas = document.getElementById('parcelas');
+  const resultadoEl = document.getElementById('resultado');
+  const btnCalcular = document.getElementById('btnCalcular');
+  const btnAbrirChat = document.getElementById('btnAbrirChat');
+
+  const chatBtn = document.getElementById('chat-btn');
+  const chatBox = document.getElementById('chat-box');
+  const chatMessages = document.getElementById('chat-messages');
+  const chatInput = document.getElementById('chat-input');
+  const chatSend = document.getElementById('chat-send');
+  const btnCloseChat = document.getElementById('btnCloseChat');
+
+  const modalBackdrop = document.getElementById('modalBackdrop');
+  const cadNome = document.getElementById('cad_nome');
+  const cadTel = document.getElementById('cad_tel');
+  const cadCidade = document.getElementById('cad_cidade');
+  const cadFinalidade = document.getElementById('cad_finalidade');
+  const btnSalvarCadastro = document.getElementById('btnSalvarCadastro');
+  const btnFecharCadastro = document.getElementById('btnFecharCadastro');
+  const btnWhatsCadastro = document.getElementById('btnWhatsCadastro');
+  const btnQueroContato = document.getElementById('btnQueroContato');
+
+  const adminControls = document.getElementById('adminControls');
+  const btnExportarLeads = document.getElementById('btnExportarLeads');
+  const btnExportarCSV = document.getElementById('btnExportarCSV');
+  const btnVerLeads = document.getElementById('btnVerLeads');
+  const painelLeads = document.getElementById('painelLeads');
+  const listaLeads = document.getElementById('listaLeads');
+
+  // CARROSSEL
+  const carSlides = Array.from(document.querySelectorAll('.car-slide'));
+  const carPrev = document.getElementById('carPrev');
+  const carNext = document.getElementById('carNext');
+  const carDotsContainer = document.getElementById('carDots');
+
+  let carIndex = 0;
+  function renderCarDots(){
+    carDotsContainer.innerHTML = "";
+    carSlides.forEach((_,i)=>{
+      const b=document.createElement('button');
+      b.className='car-dot'+(i===carIndex?' active':'');
+      b.dataset.index=i;
+      carDotsContainer.appendChild(b);
+    });
+  }
+  function showCarSlide(idx){
+    carIndex = (idx + carSlides.length) % carSlides.length;
+    carSlides.forEach((s,i)=> s.classList.toggle('active', i===carIndex));
+    renderCarDots();
+  }
+  carPrev.addEventListener('click', ()=> showCarSlide(carIndex-1));
+  carNext.addEventListener('click', ()=> showCarSlide(carIndex+1));
+  carDotsContainer.addEventListener('click', e=>{
+    if(e.target.classList.contains('car-dot')){
+      showCarSlide(parseInt(e.target.dataset.index,10));
+    }
+  });
+  showCarSlide(0);
+
+  // ESTADO
+  const state = { moto:null, carta:0, cor:null, ultimaSimulacao:null };
+  let memoria = [];
+  let perfil = { nome:null, telefone:null, cidade:null, finalidade:null };
+  let secretBuffer = "";
+
+  // Parcela options
+  for(let i=12;i<=80;i++){
+    const o=document.createElement('option');
+    o.value=i; o.textContent=`${i}x`;
+    selectParcelas.appendChild(o);
+  }
+
+  // Helpers
+  function addMessage(text, who='ai'){
+    const d=document.createElement('div');
+    d.className='msg '+(who==='user'?'user':'ai');
+    d.innerHTML=text.replace(/\n/g,'<br>');
+    chatMessages.appendChild(d);
+    chatMessages.scrollTop=chatMessages.scrollHeight;
+  }
+  function addTyping(){
+    const t=document.createElement('div');
+    t.className='msg ai typing';
+    t.id='__typing__';
+    t.innerText='Assistente digitando...';
+    chatMessages.appendChild(t);
+    chatMessages.scrollTop=chatMessages.scrollHeight;
+  }
+  function removeTyping(){
+    const t=document.getElementById('__typing__');
+    if(t) t.remove();
+  }
+
+  function selecionarMoto(nome,valor,cor){
+    state.moto = nome;
+    state.carta = Number(valor);
+    state.cor = cor;
+    inputNome.value = nome;
+    inputCarta.value = Number(valor).toFixed(2);
+    resultadoEl.innerHTML = "";
+  }
+
+  btnMoto.forEach(b=>{
+    b.addEventListener('click', e=>{
+      const btn=e.currentTarget;
+      selecionarMoto(btn.dataset.nome, btn.dataset.valor, btn.dataset.cor);
+      window.scrollTo({top:document.querySelector('.simulador').offsetTop-80,behavior:"smooth"});
+    });
+  });
+
+  carBtns.forEach(b=>{
+    b.addEventListener('click', e=>{
+      const btn=e.currentTarget;
+      selecionarMoto(btn.dataset.nome, btn.dataset.valor, btn.dataset.cor);
+      window.scrollTo({top:document.querySelector('.simulador').offsetTop-80,behavior:"smooth"});
+    });
+  });
+
+  btnCalcular.addEventListener('click', ()=>{
+    if(!state.moto){
+      alert("Selecione uma moto primeiro.");
+      return;
+    }
+    const parcelas=parseInt(selectParcelas.value,10);
+    const taxaAdmin=0.25;
+    const adminAmt=state.carta*taxaAdmin;
+    const valorFinal=state.carta+adminAmt;
+    const parcela=valorFinal/parcelas;
+    const totalPago=parcela*parcelas;
+    state.ultimaSimulacao={parcelas,taxaAdmin:25,adminAmt,valorFinal,parcela,totalPago};
+
+    resultadoEl.innerHTML=`
+      <strong>${state.moto} — ${state.cor}</strong><br>
+      <b>Carta:</b> R$ ${state.carta.toLocaleString('pt-BR',{minimumFractionDigits:2})}<br>
+      <b>Admin (25%):</b> R$ ${adminAmt.toLocaleString('pt-BR',{minimumFractionDigits:2})}<br>
+      <b>Total:</b> R$ ${valorFinal.toLocaleString('pt-BR',{minimumFractionDigits:2})}<br>
+      <b>Parcela (${parcelas}x):</b>
+      <span style="color:#ff4b4b;font-weight:700;">R$ ${parcela.toLocaleString('pt-BR',{minimumFractionDigits:2})}</span>
+    `;
+  });
+
+  // CHAT
+  function openChat(prefill=true){
+    chatBox.style.display='flex';
+    chatBox.style.flexDirection='column';
+    if(!chatBox.dataset.inited){
+      addMessage("Olá! Sou o assistente do consórcio CG 160. Posso simular parcelas, comparar motos e te levar direto para o WhatsApp. 🚀", 'ai');
+      chatBox.dataset.inited='1';
+    }
+    if(prefill && state.moto && state.ultimaSimulacao && !chatBox.dataset.prefilled){
+      const s=state.ultimaSimulacao;
+      const pre=`Estou vendo a simulação da ${state.moto}: ${s.parcelas}x de R$ ${s.parcela.toFixed(2)}.`;
+      addMessage(pre,'user');
+      addMessage(iaNivel5(pre),'ai');
+      chatBox.dataset.prefilled='1';
+    }
+  }
+  function closeChat(){ chatBox.style.display='none'; }
+
+  chatBtn.addEventListener('click', ()=> chatBox.style.display==='flex'?closeChat():openChat(true));
+  btnAbrirChat.addEventListener('click', ()=> openChat(true));
+  btnCloseChat.addEventListener('click', closeChat);
+
+  function pushMem(obj){
+    memoria.push(obj);
+    if(memoria.length>20) memoria.shift();
+  }
+  function detectIntent(text){
+    const t=text.toLowerCase();
+    const intents={
+      contato:["humano","atendente","whats","whatsapp","contato","falar com"],
+      simular:["simular","parcela","quanto fica","valor mensal","quanto custa"],
+      taxa:["taxa","administra","25%","administração"],
+      prazo:["meses","80x","prazo","parcelas"],
+      como:["como funciona","funciona","explica"],
+      comparar:["comparar","melhor","diferença"],
+      trabalho:["trabalho","entrega","uber","ifood","motoboy"],
+      start:["start","vermelh"],
+      fan:["fan","pret"],
+      titan:["titan","cinza","prata"],
+      obrigado:["obrigado","valeu"]
+    };
+    for(const k in intents){
+      for(const w of intents[k]){
+        if(t.includes(w)) return k;
+      }
+    }
+    return "unknown";
+  }
+  function iaNivel5(text){
+    pushMem({role:"user",text,ts:Date.now()});
+    const intent=detectIntent(text);
+    const sim=state.ultimaSimulacao;
+    const CTA=`👉 <a class="chat-link" href="https://wa.me/${WHATS_NUMBER}" target="_blank">Falar no WhatsApp</a>`;
+    switch(intent){
+      case "contato": return `Perfeito! Posso te conectar agora com um atendente humano.\n<br>${CTA}`;
+      case "start": return "A CG 160 START é a mais econômica. Quer que eu simule por 60x ou outro prazo?";
+      case "fan": return "A CG 160 FAN é muito usada para trabalho. Posso montar uma simulação em 60x ou 72x pra você.";
+      case "titan": return "A CG 160 TITAN é a opção premium. Podemos jogar o prazo mais pra frente pra deixar a parcela leve.";
+      case "simular":
+        if(!sim) return "Escolha uma moto, clique em CALCULAR e eu te ajudo a interpretar a simulação.";
+        return `Sua simulação da ${state.moto} está em ${sim.parcelas}x de R$ ${sim.parcela.toFixed(2)}.\n<br>${CTA}`;
+      case "taxa": return "Trabalhamos com taxa administrativa fixa de 25% sobre o valor da carta, sem juros mensais de financiamento.";
+      case "prazo": return "Os planos vão até 80 parcelas. Quanto mais parcelas, menor o valor da parcela mensal.";
+      case "como": return "Você paga as parcelas, participa dos sorteios e pode dar lances. Quando for contemplado, usa a carta para comprar a moto.";
+      case "comparar": return "START = economia; FAN = trabalho/entregas; TITAN = conforto e visual premium. Me fala o seu objetivo que eu recomendo a melhor opção.";
+      case "trabalho": return "Pra quem trabalha na rua, a FAN costuma ser a preferida, equilibrando consumo, conforto e robustez.";
+      case "obrigado": return "Eu que agradeço! Se quiser, posso ajustar a simulação ou te direcionar direto para o WhatsApp.";
+      default:
+        if(sim) return `Tenho aqui a simulação da ${state.moto}: ${sim.parcelas}x de R$ ${sim.parcela.toFixed(2)}.\n<br>Quer alterar o prazo, comparar modelos ou falar com um consultor?\n<br>${CTA}`;
+        return "Posso te ajudar a escolher a moto, fazer a primeira simulação ou te conectar com o consultor. O que você prefere agora?";
+    }
+  }
+
+  async function sendMessageFromUser(){
+    const text=chatInput.value.trim();
+    if(!text) return;
+    addMessage(text,'user');
+    chatInput.value='';
+    addTyping();
+    await new Promise(r=>setTimeout(r,380));
+    removeTyping();
+    const reply=iaNivel5(text);
+    addMessage(reply,'ai');
+
+    const low=text.toLowerCase();
+    if(/(quero ser contatad|contato|cadastro|me chama)/i.test(low)){
+      setTimeout(openCadastro,600);
+    }
+    if(/(whats|whatsapp|falar com atendente|atendente)/i.test(low)){
+      const sim=state.ultimaSimulacao;
+      const nome=perfil.nome||cadNome.value||"";
+      const cidade=perfil.cidade||cadCidade.value||"";
+      const moto=state.moto||"—";
+      const parcelasTxt=sim?`${sim.parcelas}x de R$ ${sim.parcela.toFixed(2)}`:"sem simulação";
+      const msg=encodeURIComponent(`Olá, meu nome é ${nome||'---'}. Tenho interesse na ${moto}. Simulação: ${parcelasTxt}. Cidade: ${cidade||'---'}.`);
+      window.open(`https://wa.me/${WHATS_NUMBER}?text=${msg}`,'_blank');
+    }
+    if(/^\d{2,3}x?$/.test(text.trim())){
+      const p=parseInt(text.replace(/\D/g,''),10);
+      if(p>=12 && p<=80 && state.moto){
+        const admin=state.carta*0.25;
+        const vf=state.carta+admin;
+        const parc=vf/p;
+        setTimeout(()=>addMessage(`Simulação rápida (${p}x): R$ ${parc.toFixed(2)} (aprox.).`,'ai'),280);
+      }
+    }
+  }
+
+  chatSend.addEventListener('click', sendMessageFromUser);
+  chatInput.addEventListener('keydown', e=>{
+    if(e.key==='Enter') sendMessageFromUser();
+  });
+
+  // MODAL CADASTRO / LEADS localStorage
+  function openCadastro(){
+    modalBackdrop.style.display='flex';
+    modalBackdrop.setAttribute('aria-hidden','false');
+    cadNome.focus();
+  }
+  function closeCadastro(){
+    modalBackdrop.style.display='none';
+    modalBackdrop.setAttribute('aria-hidden','true');
+  }
+  btnQueroContato.addEventListener('click', openCadastro);
+  btnFecharCadastro.addEventListener('click', closeCadastro);
+
+  function loadLeads(){
+    try{
+      return JSON.parse(localStorage.getItem('leads_consorcio')||'[]');
+    }catch(e){return[];}
+  }
+  function saveLeads(arr){
+    localStorage.setItem('leads_consorcio', JSON.stringify(arr));
+  }
+
+  btnSalvarCadastro.addEventListener('click', ()=>{
+    const nome=cadNome.value.trim();
+    const tel=cadTel.value.trim();
+    const cidade=cadCidade.value.trim();
+    const finalidade=cadFinalidade.value;
+    if(!nome||!tel){
+      alert("Preencha pelo menos nome e telefone.");
+      return;
+    }
+    const lead={
+      nome,
+      tel,
+      cidade,
+      finalidade,
+      moto:state.moto,
+      simulacao:state.ultimaSimulacao,
+      criadoEm:new Date().toISOString()
+    };
+    const leads=loadLeads();leads.push(lead);saveLeads(leads);
+
+    perfil={nome,telefone:tel.replace(/\D/g,''),cidade,finalidade};
+    addMessage(`Obrigado, ${nome}! Seu cadastro foi salvo. Um consultor entrará em contato.`, 'ai');
+    closeCadastro();
+  });
+
+  btnWhatsCadastro.addEventListener('click', ()=>{
+    const nome=cadNome.value||perfil.nome||"";
+    const tel=(cadTel.value||perfil.telefone||"").replace(/\D/g,'');
+    const cidade=cadCidade.value||perfil.cidade||"";
+    const moto=state.moto||"—";
+    const sim=state.ultimaSimulacao;
+    const parcelasTxt=sim?`${sim.parcelas}x de R$ ${sim.parcela.toFixed(2)}`:"sem simulação";
+    if(!tel){
+      alert("Preencha o telefone para continuar.");
+      return;
+    }
+    const msg=encodeURIComponent(`Olá, meu nome é ${nome||'---'}. Tenho interesse na ${moto}. Simulação: ${parcelasTxt}. Cidade: ${cidade||'---'}.`);
+    window.open(`https://wa.me/${WHATS_NUMBER}?text=${msg}`,'_blank');
+  });
+
+  // ADMIN (localStorage)
+  btnExportarLeads.addEventListener('click', ()=>{
+    const leads=loadLeads();
+    if(!leads.length){
+      alert("Nenhum lead salvo ainda.");
+      return;
+    }
+    let texto="*📤 Exportação de Leads — Consórcio CG 160*\n\n";
+    leads.forEach((l,i)=>{
+      texto+=`*Lead ${i+1}:*\n`;
+      texto+=`👤 ${l.nome}\n`;
+      texto+=`📞 ${l.tel}\n`;
+      if(l.cidade) texto+=`📍 ${l.cidade}\n`;
+      if(l.finalidade) texto+=`🎯 ${l.finalidade}\n`;
+      if(l.moto) texto+=`🏍 ${l.moto}\n`;
+      if(l.simulacao){
+        texto+=`💲 ${l.simulacao.parcelas}x de R$ ${l.simulacao.parcela.toFixed(2)}\n`;
+      }
+      texto+=`🗓 ${new Date(l.criadoEm).toLocaleString('pt-BR')}\n\n`;
+    });
+    const msg=encodeURIComponent(texto);
+    window.open(`https://wa.me/${WHATS_NUMBER}?text=${msg}`,'_blank');
+  });
+
+  btnExportarCSV.addEventListener('click', ()=>{
+    const leads=loadLeads();
+    if(!leads.length){
+      alert("Nenhum lead salvo ainda.");
+      return;
+    }
+    let csv="Nome,Telefone,Cidade,Finalidade,Moto,Parcelas,ValorParcela,Data\n";
+    leads.forEach(l=>{
+      csv+=`"${l.nome}","${l.tel}","${l.cidade||''}","${l.finalidade||''}",`;
+      csv+=`"${l.moto||''}",`;
+      if(l.simulacao){
+        csv+=`"${l.simulacao.parcelas}","${l.simulacao.parcela.toFixed(2)}",`;
+      }else{
+        csv+='"","",';
+      }
+      csv+=`"${new Date(l.criadoEm).toLocaleString('pt-BR')}"\n`;
+    });
+    const blob=new Blob([csv],{type:"text/csv;charset=utf-8;"});
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement('a');
+    a.href=url;
+    a.download="leads-consorcio.csv";
+    a.click();
+  });
+
+  btnVerLeads.addEventListener('click', ()=>{
+    const leads=loadLeads();
+    if(!leads.length){
+      listaLeads.innerHTML="<p>Nenhum lead salvo.</p>";
+    }else{
+      listaLeads.innerHTML="";
+      leads.forEach((l,i)=>{
+        listaLeads.innerHTML+=`
+          <div>
+            <b>Lead ${i+1}</b><br>
+            👤 <b>${l.nome}</b><br>
+            📞 ${l.tel}<br>
+            ${l.cidade?`📍 ${l.cidade}<br>`:""}
+            ${l.finalidade?`🎯 ${l.finalidade}<br>`:""}
+            ${l.moto?`🏍 ${l.moto}<br>`:""}
+            ${l.simulacao?`💲 ${l.simulacao.parcelas}x de R$ ${l.simulacao.parcela.toFixed(2)}<br>`:""}
+            🗓 ${new Date(l.criadoEm).toLocaleString('pt-BR')}
+          </div>
+        `;
+      });
+    }
+    painelLeads.style.display="block";
+  });
+
+  function mostrarAdmin(){ adminControls.style.display="block"; }
+  function esconderAdmin(){ adminControls.style.display="none"; }
+  esconderAdmin();
+
+  document.addEventListener('keydown', e=>{
+    secretBuffer+=e.key.toLowerCase();
+    if(secretBuffer.length>ADMIN_SECRET.length){
+      secretBuffer=secretBuffer.slice(-ADMIN_SECRET.length);
+    }
+    if(secretBuffer===ADMIN_SECRET){
+      alert("Área administrativa liberada.");
+      mostrarAdmin();
+    }
+  });
+
+  window.__SITE_CONSORCIO = {state,memoria};
+})();
+</script>
+
+</body>
+</html>
